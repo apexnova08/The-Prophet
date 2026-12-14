@@ -1,45 +1,55 @@
 import os
 import time
 from threading import Thread
-
 import requests
 from datetime import datetime, timezone
 from flask import Flask
 from apscheduler.schedulers.background import BackgroundScheduler
+import funcsnshit as fns
 
 app = Flask(__name__)
 
-def hourly_job():
-    now = datetime.now(timezone.utc).isoformat()
-    print(f"Hourly job ran at {now}")
-    # put your real task here (call an API, send a message, etc.)
+ships_cache = {}
 
-def selfPing():
-    global latest_data
-    now = datetime.now(timezone.utc).isoformat()
+def hour00():
+    if fns.isServerUp():
+        fns.updatePrices()
+
+def hour30():
+    if fns.isServerUp() and not fns.isUpdated():
+        data = fns.update()
+        if data is not None:
+            ships_cache["data"] = dict(data)   # copy, so the route reads a stable dict
+            print(f"Cached {len(data)} ships")
+
+
+
+def keepAlive():
     try:
         r = requests.get("https://the-prophet.onrender.com/health", timeout=10)
         r.raise_for_status()  # raises an error for 4xx/5xx responses
-        latest_data = {"fetched_at": now, "data": r.json()}
-        print(r.text)
+        print(r.json())
     except requests.RequestException as e:
-        print(f"Health check failed at {now}: {e}")
-    except ValueError:
-        print("Response was not valid JSON")
+        print(f"Health check failed: {e}")
 
 scheduler = BackgroundScheduler()
-scheduler.add_job(hourly_job, "interval", hours=1)
-scheduler.add_job(selfPing, "interval", minutes=5)
+scheduler.add_job(hour00, "cron", minute=0)
+scheduler.add_job(hour30, "cron", minute=30)
+scheduler.add_job(hour30)                       # once at startup
+scheduler.add_job(keepAlive, "interval", minutes=5)
 scheduler.start()
 
 @app.get("/")
 def home():
     return {"message": "My first live web service!"}
 
-@app.get("/time")
-def getTime():
-    return {"utc_time": datetime.now(timezone.utc).isoformat()}
+
+@app.get("/shipdata")
+def getShipData():
+    data = ships_cache.get("data")
+    return dict(data) if data else {"message": "No data yet, try again in a minute"}
 
 @app.get("/health")
 def health():
+    print("epic")
     return {"status": "ok"}
