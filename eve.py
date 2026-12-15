@@ -49,11 +49,12 @@ def update():
         status = getESIStatus()
         if status is None:
             return None
-        if status["server_version"] == eveVersion:
-            return shipsDict   # another run already finished this
 
         if not updatePrices():
             return None
+        
+        if status["server_version"] == eveVersion:
+            return shipsDict   # another run already finished this
 
         category = fns.fetchData(f"{BASE}/universe/categories/{CATEGORY_ID}")
         if category is None:

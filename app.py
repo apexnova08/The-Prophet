@@ -12,9 +12,19 @@ app = Flask(__name__)
 
 ships_cache = {}
 
-eve.init()
+#eve.init()
 #eve.updatePrices()
 #ships_cache["data"] = dict(eve.shipsDict)
+
+def init():
+    eve.init()
+    if eve.isESIServerUp():
+        try:
+            eve.update()
+        except Exception as e:
+            print(f"update() crashed: {e!r}")
+        ships_cache["data"] = dict(eve.shipsDict)
+        print(f"Cached {len(eve.shipsDict)} ships")
 
 def hour00():
     if eve.isESIServerUp():
@@ -22,10 +32,12 @@ def hour00():
 
 def hour30():
     if eve.isESIServerUp() and not eve.isUpdated():
-        data = eve.update()
-        if data is not None:
-            ships_cache["data"] = dict(data)   # copy, so the route reads a stable dict
-            print(f"Cached {len(data)} ships")
+        try:
+            eve.update()
+        except Exception as e:
+            print(f"update() crashed: {e!r}")
+        ships_cache["data"] = dict(eve.shipsDict)
+        print(f"Cached {len(eve.shipsDict)} ships")
 
 
 
@@ -40,7 +52,7 @@ def keepAlive():
 scheduler = BackgroundScheduler()
 scheduler.add_job(hour00, "cron", minute=0)
 scheduler.add_job(hour30, "cron", minute=30)
-scheduler.add_job(hour30)                       # once at startup
+scheduler.add_job(init)                       # once at startup
 scheduler.add_job(keepAlive, "interval", minutes=5)
 scheduler.start()
 
