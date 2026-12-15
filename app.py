@@ -1,4 +1,5 @@
 import os
+import threading
 import time
 from threading import Thread
 import requests
@@ -8,29 +9,11 @@ from apscheduler.schedulers.background import BackgroundScheduler
 import funcsnshit as fns
 import eve
 
+print(f"[{os.getpid()}] app.py imported (parent {os.getppid()})")
+
 app = Flask(__name__)
 
 shipsData = None
-
-#eve.init()
-#eve.updatePrices()
-#ships_cache["data"] = dict(eve.shipsDict)
-
-def init():
-    global shipsData
-    eve.init()
-    shipsData = dict(eve.shipsDict or {})
-    print(f"[{os.getpid()}] Loaded {len(shipsData)} ships from database")
-
-    if eve.isESIServerUp():
-        try:
-            eve.update()
-        except Exception as e:
-            print(f"update() crashed: {e!r}")
-        shipsData = dict(eve.shipsDict or {})
-        print(f"[{os.getpid()}] Cached {len(shipsData)} ships")
-    else:
-        print("ESI unreachable at startup")
 
 def hour00():
     if eve.isESIServerUp():
@@ -56,12 +39,45 @@ def keepAlive():
     except requests.RequestException as e:
         print(f"Ping failed: {e}")
 
-scheduler = BackgroundScheduler()
-scheduler.add_job(hour00, "cron", minute=0)
-scheduler.add_job(hour30, "cron", minute=30)
-scheduler.add_job(init)                       # once at startup
-scheduler.add_job(keepAlive, "interval", minutes=10)
-scheduler.start()
+
+
+_started = False
+_start_lock = threading.Lock()
+
+def refresh():
+    """ESI update, runs in the background once at startup."""
+    global shipsData
+    if eve.isESIServerUp():
+        try:
+            eve.update()
+        except Exception as e:
+            print(f"update() crashed: {e!r}")
+        shipsData = dict(eve.shipsDict or {})
+        print(f"[{os.getpid()}] Cached {len(shipsData)} ships")
+
+def start():
+    global _started, shipsData
+    with _start_lock:
+        if _started:
+            return
+        _started = True
+        eve.init()
+        shipsData = dict(eve.shipsDict or {})        # data is available right away
+        print(f"[{os.getpid()}] Loaded {len(shipsData)} ships from database")
+
+        scheduler = BackgroundScheduler()
+        scheduler.add_job(hour00, "cron", minute=0)
+        scheduler.add_job(hour30, "cron", minute=30)
+        scheduler.add_job(refresh)                    # once at startup
+        scheduler.add_job(keepAlive, "interval", minutes=5)
+        scheduler.start()
+
+@app.before_request
+def ensure_started():
+    start()
+
+
+
 
 @app.get("/")
 def home():
