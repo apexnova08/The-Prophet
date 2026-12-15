@@ -13,6 +13,8 @@ app = Flask(__name__)
 ships_cache = {}
 
 eve.init()
+eve.updatePrices()
+ships_cache["data"] = dict(eve.shipsDict)
 
 def hour00():
     if eve.isESIServerUp():
@@ -20,7 +22,6 @@ def hour00():
 
 def hour30():
     if eve.isESIServerUp() and not eve.isUpdated():
-        print("Updates detected. updating now.")
         data = eve.update()
         if data is not None:
             ships_cache["data"] = dict(data)   # copy, so the route reads a stable dict
@@ -34,7 +35,7 @@ def keepAlive():
         r.raise_for_status()  # raises an error for 4xx/5xx responses
         print(r.json())
     except requests.RequestException as e:
-        print(f"Health check failed: {e}")
+        print(f"Ping failed: {e}")
 
 scheduler = BackgroundScheduler()
 scheduler.add_job(hour00, "cron", minute=0)
