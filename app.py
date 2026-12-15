@@ -10,7 +10,7 @@ import eve
 
 app = Flask(__name__)
 
-ships_cache = {}
+shipsData = None
 
 #eve.init()
 #eve.updatePrices()
@@ -23,7 +23,8 @@ def init():
             eve.update()
         except Exception as e:
             print(f"update() crashed: {e!r}")
-        ships_cache["data"] = dict(eve.shipsDict)
+        global shipsData
+        shipsData = dict(eve.shipsDict)
         print(f"Cached {len(eve.shipsDict)} ships")
 
 def hour00():
@@ -36,7 +37,8 @@ def hour30():
             eve.update()
         except Exception as e:
             print(f"update() crashed: {e!r}")
-        ships_cache["data"] = dict(eve.shipsDict)
+        global shipsData
+        shipsData = dict(eve.shipsDict)
         print(f"Cached {len(eve.shipsDict)} ships")
 
 
@@ -62,7 +64,7 @@ def home():
 
 @app.get("/shipsdata")
 def getShipData():
-    data = ships_cache.get("data")
+    data = shipsData
     return dict(data) if data else {"message": "No data yet, try again in a few minutes"}
 
 @app.get("/health")
