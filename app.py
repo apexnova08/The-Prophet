@@ -6,18 +6,22 @@ from datetime import datetime, timezone
 from flask import Flask
 from apscheduler.schedulers.background import BackgroundScheduler
 import funcsnshit as fns
+import eve
 
 app = Flask(__name__)
 
 ships_cache = {}
 
+eve.init()
+
 def hour00():
-    if fns.isServerUp():
-        fns.updatePrices()
+    if eve.isESIServerUp():
+        eve.updatePrices()
 
 def hour30():
-    if fns.isServerUp() and not fns.isUpdated():
-        data = fns.update()
+    if eve.isESIServerUp() and not eve.isUpdated():
+        print("Updates detected. updating now.")
+        data = eve.update()
         if data is not None:
             ships_cache["data"] = dict(data)   # copy, so the route reads a stable dict
             print(f"Cached {len(data)} ships")
@@ -43,13 +47,11 @@ scheduler.start()
 def home():
     return {"message": "My first live web service!"}
 
-
-@app.get("/shipdata")
+@app.get("/shipsdata")
 def getShipData():
     data = ships_cache.get("data")
-    return dict(data) if data else {"message": "No data yet, try again in a minute"}
+    return dict(data) if data else {"message": "No data yet, try again in a few minutes"}
 
 @app.get("/health")
 def health():
-    print("epic")
     return {"status": "ok"}

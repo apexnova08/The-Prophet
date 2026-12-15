@@ -2,3 +2,5 @@ flask
 gunicorn
 requests
 apscheduler
+firebase-admin
+python-dotenv
