@@ -85,7 +85,7 @@ def home():
 
 @app.get("/shipsdata")
 def getShipData():
-    print(shipsData)
+    print(f"[{os.getpid()}] request sees {len(shipsData or {})} ships")
     data = shipsData
     return dict(data) if data else {"message": "No data yet, try again in a few minutes"}
 
