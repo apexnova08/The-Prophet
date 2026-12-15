@@ -13,8 +13,8 @@ app = Flask(__name__)
 ships_cache = {}
 
 eve.init()
-eve.updatePrices()
-ships_cache["data"] = dict(eve.shipsDict)
+#eve.updatePrices()
+#ships_cache["data"] = dict(eve.shipsDict)
 
 def hour00():
     if eve.isESIServerUp():
