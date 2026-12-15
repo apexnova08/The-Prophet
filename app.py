@@ -17,15 +17,20 @@ shipsData = None
 #ships_cache["data"] = dict(eve.shipsDict)
 
 def init():
+    global shipsData
     eve.init()
+    shipsData = dict(eve.shipsDict or {})
+    print(f"[{os.getpid()}] Loaded {len(shipsData)} ships from database")
+
     if eve.isESIServerUp():
         try:
             eve.update()
         except Exception as e:
             print(f"update() crashed: {e!r}")
-        global shipsData
-        shipsData = dict(eve.shipsDict)
-        print(f"Cached {len(eve.shipsDict)} ships")
+        shipsData = dict(eve.shipsDict or {})
+        print(f"[{os.getpid()}] Cached {len(shipsData)} ships")
+    else:
+        print("ESI unreachable at startup")
 
 def hour00():
     if eve.isESIServerUp():
@@ -55,7 +60,7 @@ scheduler = BackgroundScheduler()
 scheduler.add_job(hour00, "cron", minute=0)
 scheduler.add_job(hour30, "cron", minute=30)
 scheduler.add_job(init)                       # once at startup
-scheduler.add_job(keepAlive, "interval", minutes=5)
+scheduler.add_job(keepAlive, "interval", minutes=10)
 scheduler.start()
 
 @app.get("/")
@@ -64,6 +69,7 @@ def home():
 
 @app.get("/shipsdata")
 def getShipData():
+    print(shipsData)
     data = shipsData
     return dict(data) if data else {"message": "No data yet, try again in a few minutes"}
 
