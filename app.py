@@ -4,7 +4,7 @@ import time
 from threading import Thread
 import requests
 from datetime import datetime, timezone
-from flask import Flask
+from flask import Flask, send_from_directory
 from apscheduler.schedulers.background import BackgroundScheduler
 import funcsnshit as fns
 import eve
@@ -88,6 +88,13 @@ def getShipData():
     print(f"[{os.getpid()}] request sees {len(shipsData or {})} ships")
     data = shipsData
     return dict(data) if data else {"message": "No data yet, try again in a few minutes"}
+
+@app.get("/greennode")
+def greenNode():
+    return send_from_directory(
+        app.root_path,
+        "greennode.html"
+    )
 
 @app.get("/health")
 def health():
