@@ -92,3 +92,10 @@ def getShipData():
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+# Allows other domains to fetch data
+@app.after_request
+def add_cors(resp):
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    return resp
