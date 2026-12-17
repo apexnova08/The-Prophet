@@ -89,11 +89,11 @@ def getShipData():
     data = shipsData
     return dict(data) if data else {"message": "No data yet, try again in a few minutes"}
 
-@app.get("/greennode")
+@app.get("/greennoder")
 def greenNode():
     return send_from_directory(
         app.root_path,
-        "greennode.html"
+        "greennoder.html"
     )
 
 @app.get("/health")

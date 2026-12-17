@@ -49,18 +49,15 @@ function makeRow(ship) {
     ].entries()) {
         const td = document.createElement("td");
 
+        // sort by actual value
+        if (i === 2) td.dataset.sort = price;
+        if (i === 3) td.dataset.sort = greenNode;
+
         if (i === 3) {
             const badge = document.createElement("span");
 
             badge.textContent = text;
-            badge.style.cssText = `
-                display: inline-block;
-                padding: 4px 9px;
-                color: var(--accent);
-                border: 1px solid var(--accent);
-                border-radius: 6px;
-                cursor: pointer;
-            `;
+            badge.classList.add("copy-badge");
 
             badge.title = "Click to copy";
 
