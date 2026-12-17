@@ -4,7 +4,7 @@ import time
 from threading import Thread
 import requests
 from datetime import datetime, timezone
-from flask import Flask, send_from_directory
+from flask import Flask, redirect, send_from_directory
 from apscheduler.schedulers.background import BackgroundScheduler
 import funcsnshit as fns
 import eve
@@ -20,13 +20,14 @@ def hour00():
         eve.updatePrices()
 
 def hour30():
+    global shipsData
     if eve.isESIServerUp() and not eve.isUpdated():
         try:
             eve.update()
         except Exception as e:
             print(f"update() crashed: {e!r}")
-        global shipsData
-        shipsData = dict(eve.shipsDict)
+        with eve.lock:
+            shipsData = dict(eve.shipsDict)
         print(f"Cached {len(eve.shipsDict)} ships")
 
 
@@ -52,7 +53,8 @@ def refresh():
             eve.update()
         except Exception as e:
             print(f"update() crashed: {e!r}")
-        shipsData = dict(eve.shipsDict or {})
+        with eve.lock:
+            shipsData = dict(eve.shipsDict or {})
         print(f"[{os.getpid()}] Cached {len(shipsData)} ships")
 
 def start():
@@ -81,7 +83,7 @@ def ensure_started():
 
 @app.get("/")
 def home():
-    return {"message": "My first live web service!"}
+    return redirect("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
 
 @app.get("/shipsdata")
 def getShipData():
